@@ -1,0 +1,10 @@
+build/
+.gradle/
+hvigor/
+oh_modules/
+node_modules/
+*.log
+local.properties
+harmony/build/
+harmony/entry/build/
+android/app/build/release/

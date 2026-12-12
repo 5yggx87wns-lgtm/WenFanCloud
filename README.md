@@ -1,0 +1,111 @@
+<p align="center"><img src="docs/icon.png" width="120" alt="WenFanCloud"></p>
+
+# 文凡云 WenFanCloud
+
+局域网家庭云：手机相册/文件自动备份到家里的 Windows 电脑，电脑端可挂载成一个磁盘盘符。
+支持 **安卓**、**鸿蒙（HarmonyOS 4.x 及以下直接装 APK；HarmonyOS NEXT 提供源码工程）**。
+
+## 它做什么
+
+| 能力 | 说明 |
+| --- | --- |
+| 相册自动备份 | 手机在同一 WiFi 下，新增照片/视频自动上传，按 `设备/年-月` 归档 |
+| 手机文件同步 | App 内可多选文件、或整目录上传，保留原目录结构 |
+| 电脑当硬盘 | Windows 端内置 WebDAV 服务，一键 `net use` 挂成盘符（如 `W:`），可读写、可映射为网络位置 |
+| 局域网自动发现 | 电脑端 UDP 广播，手机端点"自动发现"即填好 IP 与端口，不用手抄 |
+| 零配置存储 | 自动挑选 `D:\WenFanCloud`、`E:\` 或 `%USERPROFILE%\WenFanCloud` 作为存储根 |
+| 开机自启 | 安装包默认写入 `HKCU\...\Run`，托盘菜单可开关 |
+| 控制台 | 浏览器打开 `http://电脑IP:8787` 查看设备、上传记录、空间占用 |
+
+## 架构
+
+```
+┌──────────────────┐   HTTP PUT /api/upload   ┌────────────────────────────┐
+│  安卓 / 鸿蒙客户端 │ ───────────────────────► │  Windows 服务端 (Java)      │
+│  相册监听 + 定时  │ ◄───── UDP 47823 发现 ─── │  HTTP 8787 + WebDAV /dav    │
+└──────────────────┘                          │  存储: Photos/ Files/       │
+                                              └───────────┬────────────────┘
+                                                          │ net use W: (WebDAV)
+                                                  资源管理器中的 W: 盘
+```
+
+- 服务端：JDK 内置 `com.sun.net.httpserver`（无第三方依赖，单 jar ~60KB），jpackage 打包自带 JRE。
+- 客户端：原生 Java（不依赖 AndroidX），手动 `aapt2 + d8 + apksigner` 构建，APK 仅 70KB。
+
+## 下载安装
+
+`release/` 目录 / GitHub Releases：
+
+| 文件 | 用途 |
+| --- | --- |
+| `WenFanCloud-Setup-1.0.0.exe` | Windows 安装包（需管理员确认，含防火墙放行、桌面快捷方式、卸载程序） |
+| `WenFanCloud-Portable-1.0.0.zip` | 便携版，解压双击 `WenFanCloud.exe` 即用 |
+| `WenFanCloud-android.apk` | 安卓 / 鸿蒙 4.x 手机客户端 |
+| `wenfancloud.jar` | 只有 JRE 时可直接 `java -jar wenfancloud.jar --console` |
+
+## 三步用起来
+
+1. **电脑**：装好后托盘出现蓝色云图标，服务自动在 `http://本机IP:8787` 启动（首次运行桌面通知会显示地址）。
+2. **手机**：安装 APK → 打开 → 点「自动发现」→ 出现 `IP:8787` → 点「测试连接」→ 打开「自动备份相册」开关。同一 WiFi 下新拍的照片会自动进电脑。
+3. **挂盘**：托盘右键 → `挂载为磁盘 W:`（首次会请求管理员权限，用于开启 Windows WebClient 与 BasicAuth）。之后"此电脑"里就有 `W:` 盘，直接拖文件进去就同步到手机可见的共享目录。
+
+> 挂盘的手工等价命令（管理员 CMD）：
+> ```
+> net use W: http://127.0.0.1:8787/dav /user:admin wfcloud /persistent:yes
+> ```
+
+## 存储结构
+
+```
+D:\WenFanCloud\
+├─ Photos\<设备名>\2026-12\IMG_20261212_101500.jpg
+├─ Files\<设备名>\Documents\报告.pdf
+└─ .wfcloud\            # 配置、日志
+```
+
+配置文件：`%USERPROFILE%\WenFanCloudData\config.properties`
+
+```properties
+server.name=文凡云
+server.port=8787
+auth.user=admin
+auth.pass=wfcloud      # 挂盘/WebDAV 用的密码，改完重启生效
+storage.root=D:\WenFanCloud
+mount.drive=W
+mount.auto=false
+```
+
+## HTTP 接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/ping?dev=&plat=` | 探活，顺带登记设备 |
+| PUT | `/api/upload?dev=&cat=photo|file&path=&mtime=` | 裸流上传，`cat=photo` 按年月归档，`cat=file` 保目录 |
+| GET | `/api/list?dir=` | 列目录 JSON |
+| GET | `/api/stats` | 服务信息、设备、占用 |
+| GET | `/api/recent` | 最近上传 |
+| GET | `/files/<相对路径>` | 下载/预览 |
+| PROPFIND/PUT/MKCOL/MOVE/COPY/DELETE/LOCK | `/dav/*` | WebDAV（Basic 认证） |
+
+## 自己构建
+
+```powershell
+# 服务端（需要 JDK 17+）
+server-java\build.ps1 -Nsis "路径\makensis.exe"
+
+# 安卓 APK（需要 android.jar + build-tools，脚本内 SDK 路径可改）
+android\build.ps1 -Sdk "路径\android-sdk"
+
+# 鸿蒙：用 DevEco Studio 打开 harmony\ 目录，登录华为账号自动签名后 Build > Build Hap(s)
+```
+
+## 已知限制
+
+- **鸿蒙 NEXT（HarmonyOS 5/6）不能直接装 APK**。`harmony/` 是完整 ArkTS 源码工程，但 `.hap` 必须用你自己华为开发者账号的证书 + Provisioning Profile 签名，任何第三方都无法代签，所以这一步只能在 DevEco Studio 里点一次 Build。
+- 局域网内为 **HTTP 明文**，仅在可信家庭网络使用；不要把 8787 端口映射到公网。
+- Windows 挂盘依赖系统 WebClient 服务；若挂载后盘符显示"无法访问"，重启一次资源管理器或重新执行挂载。
+- `net use` 走的是 WebDAV 重定向器，单文件极大（>4GB）时速度不如 SMB，属正常现象。
+
+## License
+
+MIT
