@@ -30,8 +30,13 @@ public class Store {
 
     public synchronized Path photoTarget(String dev, String name, String mtime) {
         dev = Util.safeSeg(dev == null || dev.isBlank() ? "phone" : dev);
-        String ym = mtime != null && mtime.length() >= 7 ? mtime.substring(0, 7) : DateTimeFormatter.ofPattern("yyyy-MM")
-                .withZone(ZoneId.systemDefault()).format(Instant.now());
+        String ym = DateTimeFormatter.ofPattern("yyyy-MM").withZone(ZoneId.systemDefault()).format(Instant.now());
+        try {
+            long t = Long.parseLong(mtime.trim());
+            if (t > 100000000000L) t = t / 1000;
+            if (t > 100000000L) ym = DateTimeFormatter.ofPattern("yyyy-MM").withZone(ZoneId.systemDefault())
+                    .format(Instant.ofEpochSecond(t));
+        } catch (Exception ignored) {}
         Path dir = photos.resolve(dev).resolve(ym);
         try { Files.createDirectories(dir); } catch (IOException e) {}
         return unique(dir.resolve(Util.safeSeg(name)));
