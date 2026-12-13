@@ -13,3 +13,7 @@ harmony/.hvigor/
 harmony/entry/build/
 harmony/build/
 oh_modules/
+
+harmony/.sign/
+
+harmony/.idea/

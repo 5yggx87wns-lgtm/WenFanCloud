@@ -1,7 +1,13 @@
 # 鸿蒙 NEXT（纯血鸿蒙）打包签名说明
 
-> 现状：本工程已在本机（DevEco Studio 26.0.1 / API 26）**编译通过**，产物
-> `release\WenFanCloud-harmony-unsigned.hap`（约 335KB，未签名）。签名后即可安装。
+> 现状：本工程已在本机（DevEco Studio 26.0.1 / API 26）**编译、自动签名、安装到模拟器并跑通**。
+> - 签名配置：`DevEco Studio → Project Structure → 签名配置 → 自动生成签名文件`（需先连一台设备，否则会报
+>   「缺少设备导致无法新建 profile 文件」）。
+> - 本机已用 **HarmonyOS 7.0.0(26.0.1) 模拟器 WenFanPhone**（`I:\HuaweiEmulator`）完成自动签名，
+>   产物 `release\WenFanCloud-harmony-emulator-debug.hap`（375KB）。
+> - ⚠ 这份签名 Profile 绑定的是**模拟器 UDID**，只能装在模拟器上；要装你自己的手机，需插线或
+>   无线调试连上手机后再点一次自动签名（会重新生成绑定你手机 UDID 的 Profile）。
+> - 未签名版本仍在 `release\WenFanCloud-harmony-unsigned.hap`。
 >
 > **HarmonyOS 4.2 及以下（含 EMUI、老鸿蒙）不能装 `.hap`**——它们是 AOSP 兼容层，只认 APK，
 > 用 `release\WenFanCloud-android.apk`。`.hap` 只在 HarmonyOS NEXT（5.0/6.0）上运行。
@@ -27,6 +33,25 @@
 
 > 首次自动签名会要求填一个"调试设备"的 UDID，命令：
 > `hdc shell bm get --udid`
+
+### 没有真机怎么办：本机模拟器方案（已实测）
+
+1. DevEco 主界面右上角设备下拉 → **设备管理器**（或 `工具 → 设备管理器`），首次会弹两份许可，勾选同意。
+2. 右下 **编辑** 把「本地模拟器位置」改成 `I:\HuaweiEmulator`（默认在 `%LOCALAPPDATA%\Huawei\Emulator`，吃 C 盘）。
+3. **新建模拟器** → 选 `Huawei_Phone / HarmonyOS 7.0.0(26.0.1)` → 「本地镜像位置」也改成 `I:\HuaweiEmulator`
+   → 下一步会下载系统镜像（约 2GB，实测 70MB/s）→ 装完填名字（如 `WenFanPhone`）→ 完成 → 点绿色 ▶ 启动。
+4. `hdc list targets` 出现 `127.0.0.1:5555` 即已在线。此时再进 Project Structure → 签名配置，
+   自动签名会直接成功（`C:\Users\<你>\.ohos\config\default_harmony_*.p12/.cer/.p7b`，别名 `debugKey`）。
+5. 命令行出包 + 装机：
+   ```powershell
+   .\build-hap.ps1 -DevEco "I:\DevEco Studio"
+   hdc -t 127.0.0.1:5555 install -r ..\release\WenFanCloud-harmony-emulator-debug.hap
+   hdc -t 127.0.0.1:5555 shell aa start -a EntryAbility -b win.mcwfcc.wenfancloud
+   ```
+   截图：`hdc shell snapshot_display -f /data/local/tmp/s.jpeg` + `hdc file recv`。
+
+> 模拟器坑：它是 NAT 网络，**UDP 广播出不去**，所以 App 里「自动发现」在模拟器上永远找不到服务器（真机 WiFi 正常）；
+> 模拟器里请直接填宿主机 IP（`ping 宿主IP` 可通，`10.0.2.2` 不一定可用），再点「测试连接」。
 
 ## 路线 B：给我签名材料，我用命令行出包
 
