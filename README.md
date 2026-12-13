@@ -17,6 +17,10 @@
 | 零配置存储 | 自动挑选 `D:\WenFanCloud`、`E:\` 或 `%USERPROFILE%\WenFanCloud` 作为存储根 |
 | 开机自启 | 安装包默认写入 `HKCU\...\Run`，托盘菜单可开关 |
 | 控制台 | 浏览器打开 `http://电脑IP:8787` 查看设备、上传记录、空间占用 |
+| 网页云相册 | 任何设备浏览器打开 `/photos`：按月筛选、瀑布网格缩略图、点开看原图、下载、删除 |
+| 网页网盘 | `/drive`：像网盘一样浏览、上传、新建文件夹、下载、删除云端文件 |
+| 云归档（iCloud 式） | 可选择"只上传 N 个月以前的照片/视频"（默认 12），新照片留在手机，老照片进电脑 |
+| 释放手机空间 | 上传成功后标记为"可释放"，App 里一键调系统确认框删除本地副本，云端保留，需要时再从云相册下载回来 |
 
 ## 架构
 
@@ -35,20 +39,20 @@
 
 ## 下载安装
 
-`release/` 目录 / GitHub Releases：
+`release/` 目录 / [GitHub Releases](https://github.com/5yggx87wns-lgtm/WenFanCloud/releases)：
 
 | 文件 | 用途 |
 | --- | --- |
-| `WenFanCloud-Setup-1.0.0.exe` | Windows 安装包（需管理员确认，含防火墙放行、桌面快捷方式、卸载程序） |
-| `WenFanCloud-android.apk` | 安卓 / 鸿蒙 4.x 手机客户端 |
-| `WenFanCloud-Portable-1.0.0.zip` | 便携版，解压双击 `WenFanCloud.exe` 即用 |
+| `WenFanCloud-Setup-1.1.0.exe` | Windows 安装包（需管理员确认，含防火墙放行、桌面快捷方式、卸载程序） |
+| `WenFanCloud-android.apk` | 安卓 / 鸿蒙 4.x 手机客户端（v1.1.0，含云相册与云归档） |
+| `WenFanCloud-Portable-1.1.0.zip` | 便携版，解压双击 `WenFanCloud.exe` 即用 |
 | `wenfancloud.jar` | 只有 JRE 时可直接 `java -jar wenfancloud.jar --console` |
 
-直接下载（GitHub）：
+直接下载（GitHub Releases 附件）：
 
-- 安装包 → [release/WenFanCloud-Setup-1.0.0.exe](https://github.com/5yggx87wns-lgtm/WenFanCloud/raw/main/release/WenFanCloud-Setup-1.0.0.exe)
+- 安装包 → https://github.com/5yggx87wns-lgtm/WenFanCloud/releases/latest
 - 手机端 → [release/WenFanCloud-android.apk](https://github.com/5yggx87wns-lgtm/WenFanCloud/raw/main/release/WenFanCloud-android.apk)
-- 便携版 → [release/WenFanCloud-Portable-1.0.0.zip](https://github.com/5yggx87wns-lgtm/WenFanCloud/raw/main/release/WenFanCloud-Portable-1.0.0.zip)
+- 便携版 → [release/WenFanCloud-Portable-1.1.0.zip](https://github.com/5yggx87wns-lgtm/WenFanCloud/raw/main/release/WenFanCloud-Portable-1.1.0.zip)
 
 ## 三步用起来
 
@@ -82,6 +86,16 @@ mount.drive=W
 mount.auto=false
 ```
 
+## 云归档：像 iCloud"优化存储"那样用
+
+1. 电脑端开着即可，不用任何额外设置。
+2. 手机 App 在「云归档」里填 **只备份多少个月以前的照片**（默认 12，填 0 表示全部备份）。新照片留在手机，满足条件的老照片才上传到电脑。
+3. 勾选 **上传成功后记录为"可释放"**，点「立即同步」跑一次。
+4. 点 **释放已备份空间** → 系统弹出确认框 → 确认后这些本地照片被删除，云端（电脑）保留原件，手机立刻腾出空间。
+5. 想看老照片：App 里点 **云相册**（按月筛选、缩略图网格），点开任意一张可「下载到手机」或「云端删除」；用电脑或别的设备则浏览器打开 `http://电脑IP:8787/photos`。
+
+上传、缩略图、网盘、删除、新建目录都用同一套 HTTP + WebDAV 接口，所以安卓、鸿蒙、Windows 挂盘、浏览器都能看到同一份数据。
+
 ## HTTP 接口
 
 | 方法 | 路径 | 说明 |
@@ -91,7 +105,13 @@ mount.auto=false
 | GET | `/api/list?dir=` | 列目录 JSON |
 | GET | `/api/stats` | 服务信息、设备、占用 |
 | GET | `/api/recent` | 最近上传 |
+| GET | `/api/months` | 云端相册的月份列表 |
+| GET | `/api/photos?month=&offset=&limit=` | 分页取照片（含大小、时间、设备） |
+| GET | `/thumb?w=&p=` | 缩略图（带 EXIF 方向纠正，7 天缓存） |
+| GET/POST | `/api/delete?path=` | 删除云端文件或目录（限制在存储根内） |
+| GET | `/api/mkdir?dir=` | 新建文件夹 |
 | GET | `/files/<相对路径>` | 下载/预览 |
+| GET | `/photos` `/drive` | 网页版云相册 / 网盘 |
 | PROPFIND/PUT/MKCOL/MOVE/COPY/DELETE/LOCK | `/dav/*` | WebDAV（Basic 认证） |
 
 ## 自己构建

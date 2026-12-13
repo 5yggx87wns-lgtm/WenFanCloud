@@ -168,8 +168,11 @@ public class SyncService extends Service {
             return;
         }
         int n = 0;
-        n += syncKind("image", MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        n += syncKind("video", MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
+        int mo = pf.months();
+        if (mo > 0) Logs.add("只备份 " + mo + " 个月以前的照片/视频（云归档）");
+        long cutoff = mo > 0 ? System.currentTimeMillis() / 1000 - mo * 30L * 86400L : 0;
+        n += syncKind("image", MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cutoff);
+        n += syncKind("video", MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cutoff);
         pf.lastSync(System.currentTimeMillis());
         if (n > 0) {
             pf.addUploaded(n);
@@ -180,22 +183,28 @@ public class SyncService extends Service {
         }
     }
 
-    private int syncKind(String kind, Uri uri) {
+    private int syncKind(String kind, Uri uri, long cutoff) {
         int done = 0;
         long lastId = pf.lastId(kind);
         boolean hasRel = Build.VERSION.SDK_INT >= 29;
         String[] cols = hasRel
                 ? new String[]{"_id", "display_name", "size", "date_modified", "date_added", "relative_path"}
                 : new String[]{"_id", "display_name", "size", "date_modified", "date_added"};
-        String sel;
-        String[] args;
-        if (lastId > 0) {
-            sel = "_id > ?";
-            args = new String[]{String.valueOf(lastId)};
-        } else {
-            sel = "date_added > ?";
-            args = new String[]{String.valueOf(System.currentTimeMillis() / 1000 - 30L * 86400)};
+        java.util.List<String> sels = new java.util.ArrayList<String>();
+        java.util.List<String> argList = new java.util.ArrayList<String>();
+        if (cutoff > 0) {
+            sels.add("date_added < ?");
+            argList.add(String.valueOf(cutoff));
         }
+        if (lastId > 0) {
+            sels.add("_id > ?");
+            argList.add(String.valueOf(lastId));
+        } else {
+            sels.add("date_added > ?");
+            argList.add(String.valueOf(System.currentTimeMillis() / 1000 - 30L * 86400));
+        }
+        String sel = android.text.TextUtils.join(" AND ", sels);
+        String[] args = argList.toArray(new String[0]);
         Cursor c = null;
         try {
             c = getContentResolver().query(uri, cols, sel, args, "_id ASC");
@@ -223,7 +232,12 @@ public class SyncService extends Service {
                     if (code == 200 || code == 201) {
                         pf.lastId(kind, id);
                         done++;
-                        Logs.add("↑ " + name + "  " + (size / 1024) + "KB");
+                        if (pf.freeSpace()) {
+                            pf.addPending(id);
+                            Logs.add("↑ " + name + "  已备份，云端有副本（可释放本地）");
+                        } else {
+                            Logs.add("↑ " + name + "  " + (size / 1024) + "KB");
+                        }
                     } else {
                         Logs.add("上传失败(" + code + ") " + name);
                         break;

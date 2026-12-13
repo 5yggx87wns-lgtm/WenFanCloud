@@ -19,6 +19,7 @@ public class Main {
         cfg = Config.load(home.resolve("config.properties"));
         Files.createDirectories(Paths.get(cfg.root));
         store = new Store(Paths.get(cfg.root));
+        Thumbs.init(Paths.get(cfg.root));
         Log.write("WenFanCloud start  port=" + cfg.port + "  root=" + cfg.root);
 
         if (a.length >= 1 && a[0].equals("--mount")) { Mount.mount(cfg, a.length > 1 ? a[1] : cfg.drive); return; }

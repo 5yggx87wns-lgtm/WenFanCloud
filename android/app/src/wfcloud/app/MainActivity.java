@@ -1,6 +1,7 @@
 package wfcloud.app;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -11,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -32,7 +34,9 @@ public class MainActivity extends Activity {
     private Handler ui = new Handler(Looper.getMainLooper());
     private long logVer = -1;
 
-    private final int REQ_FILE = 11, REQ_TREE = 12, REQ_PERM = 21;
+    private final int REQ_FILE = 11, REQ_TREE = 12, REQ_PERM = 21, REQ_DEL = 31;
+    private EditText etMonths;
+    private java.util.List<String> pendingSnapshot;
 
     private Runnable refresh = new Runnable() {
         @Override
@@ -280,6 +284,93 @@ public class MainActivity extends Activity {
         card2.addView(btns2);
         root.addView(card2);
 
+        LinearLayout card3 = card();
+        TextView h3 = new TextView(this);
+        h3.setText("云归档（类似 iCloud 优化存储）");
+        h3.setTextColor(Color.parseColor("#E6EDF3"));
+        h3.setTextSize(14);
+        h3.setTypeface(null, 1);
+        card3.addView(h3);
+        TextView d3 = new TextView(this);
+        d3.setText("只把较早的照片传到电脑，长期不用的可以从手机删掉，想看再从云端取回。");
+        d3.setTextColor(Color.parseColor("#8B98A9"));
+        d3.setTextSize(12);
+        d3.setPadding(0, dp(5), 0, 0);
+        card3.addView(d3);
+
+        LinearLayout rowM = new LinearLayout(this);
+        rowM.setOrientation(LinearLayout.HORIZONTAL);
+        rowM.setGravity(Gravity.CENTER_VERTICAL);
+        rowM.setPadding(0, dp(10), 0, 0);
+        LinearLayout mBox = new LinearLayout(this);
+        mBox.setOrientation(LinearLayout.VERTICAL);
+        mBox.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        mBox.addView(label("只备份多少个月以前的照片（0=全部）"));
+        etMonths = input(String.valueOf(pf.months()), "12", InputType.TYPE_CLASS_NUMBER);
+        mBox.addView(etMonths);
+        rowM.addView(mBox);
+        Button gal = btn("云相册");
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        gp.leftMargin = dp(10);
+        gal.setLayoutParams(gp);
+        gal.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                save();
+                startActivity(new Intent(MainActivity.this, GalleryActivity.class));
+            }
+        });
+        rowM.addView(gal);
+        card3.addView(rowM);
+
+        final CheckBox cbFree = new CheckBox(this);
+        cbFree.setText("上传成功后记录为\"可释放\"，由我手动确认删除");
+        cbFree.setTextColor(Color.parseColor("#A9B6C7"));
+        cbFree.setTextSize(13.5f);
+        cbFree.setChecked(pf.freeSpace());
+        cbFree.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton v, boolean on) { pf.freeSpace(on); }
+        });
+        card3.addView(cbFree);
+
+        LinearLayout btns3 = new LinearLayout(this);
+        btns3.setOrientation(LinearLayout.HORIZONTAL);
+        btns3.setPadding(0, dp(12), 0, 0);
+        Button rel = btn("释放已备份空间");
+        rel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { releaseSpace(); }
+        });
+        Button chk = btn("检查云端连接");
+        chk.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                save();
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        final boolean ok = Net.ping(pf.ip(), pf.port());
+                        ui.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                Logs.add(ok ? "云端在线，可在\"云相册\"查看照片" : "连不上电脑，先在首页点自动发现");
+                            }
+                        });
+                    }
+                }).start();
+            }
+        });
+        LinearLayout.LayoutParams r1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        rel.setLayoutParams(r1);
+        LinearLayout.LayoutParams r2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        r2.leftMargin = dp(10);
+        chk.setLayoutParams(r2);
+        btns3.addView(rel);
+        btns3.addView(chk);
+        card3.addView(btns3);
+        root.addView(card3);
+
         tvStatus = new TextView(this);
         tvStatus.setTextColor(Color.parseColor("#7FD6A1"));
         tvStatus.setTextSize(12.5f);
@@ -372,6 +463,33 @@ public class MainActivity extends Activity {
         pf.ip(etIp.getText().toString().trim());
         try { pf.port(Integer.parseInt(etPort.getText().toString().trim())); } catch (Exception ignored) {}
         pf.dev(etDev.getText().toString().trim());
+        if (etMonths != null) {
+            try { pf.months(Integer.parseInt(etMonths.getText().toString().trim())); } catch (Exception ignored) {}
+        }
+    }
+
+    private void releaseSpace() {
+        java.util.Set<String> pend = pf.pending();
+        if (pend.isEmpty()) {
+            Logs.add("没有可释放的照片：先勾选\"上传成功后记录为可释放\"并同步一次");
+            return;
+        }
+        if (Build.VERSION.SDK_INT < 30) {
+            Logs.add("系统低于 Android 11，请到相册里手动删除已备份的照片");
+            return;
+        }
+        pendingSnapshot = new ArrayList<>(pend);
+        List<Uri> uris = new ArrayList<>();
+        for (String s : pendingSnapshot) {
+            uris.add(Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, s));
+        }
+        try {
+            PendingIntent pi = MediaStore.createDeleteRequest(getContentResolver(), uris);
+            startIntentSenderForResult(pi.getIntentSender(), REQ_DEL, null, 0, 0, 0);
+            Logs.add("已弹出系统确认框，确认后释放 " + uris.size() + " 张照片的本地空间（云端保留）");
+        } catch (Exception e) {
+            Logs.add("发起释放失败 " + e.getMessage());
+        }
     }
 
     private void askPermissions() {
@@ -404,6 +522,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_DEL) {
+            if (res == RESULT_OK && pendingSnapshot != null) {
+                pf.removePending(new java.util.HashSet<>(pendingSnapshot));
+                Logs.add("已释放 " + pendingSnapshot.size() + " 张照片的本地空间，需要时可在云相册重新下载");
+                Toast.makeText(this, "本地空间已释放，云端完好", Toast.LENGTH_LONG).show();
+            } else {
+                Logs.add("已取消释放");
+            }
+            pendingSnapshot = null;
+            return;
+        }
         if (res != RESULT_OK || data == null) return;
         save();
         if (pf.ip().isEmpty()) { Logs.add("请先填写服务器 IP"); return; }

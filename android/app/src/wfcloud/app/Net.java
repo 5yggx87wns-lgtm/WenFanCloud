@@ -61,6 +61,66 @@ public class Net {
         }
     }
 
+    public static String get(String url) throws IOException {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(20000);
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            if (in != null) {
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+                in.close();
+            }
+            return bo.toString("UTF-8");
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    public static boolean download(String url, OutputStream out) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(120000);
+            if (c.getResponseCode() != 200) return false;
+            InputStream in = c.getInputStream();
+            byte[] b = new byte[131072];
+            int n;
+            while ((n = in.read(b)) > 0) out.write(b, 0, n);
+            in.close();
+            out.flush();
+            return true;
+        } catch (Exception e) {
+            Logs.add("下载失败 " + e.getMessage());
+            return false;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    public static String post(String url) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(20000);
+            c.getOutputStream().close();
+            return get(url);
+        } catch (Exception e) {
+            return "{\"ok\":false}";
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     public static String[] discover() {
         DatagramSocket s = null;
         try {

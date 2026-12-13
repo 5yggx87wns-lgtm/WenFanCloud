@@ -36,4 +36,21 @@ public class Prefs {
     public int uploadedCount() { return sp.getInt("upCount", 0); }
     public void addUploaded(int n) { sp.edit().putInt("upCount", uploadedCount() + n).apply(); }
     public String base() { return "http://" + ip() + ":" + port(); }
+    public int months() { return sp.getInt("months", 12); }
+    public void months(int v) { sp.edit().putInt("months", v).apply(); }
+    public boolean freeSpace() { return sp.getBoolean("freeSpace", false); }
+    public void freeSpace(boolean v) { sp.edit().putBoolean("freeSpace", v).apply(); }
+    public java.util.Set<String> pending() {
+        return new java.util.HashSet<String>(sp.getStringSet("pending", new java.util.HashSet<String>()));
+    }
+    public void addPending(long id) {
+        java.util.Set<String> s = pending();
+        s.add(String.valueOf(id));
+        sp.edit().putStringSet("pending", s).apply();
+    }
+    public void removePending(java.util.Set<String> ids) {
+        java.util.Set<String> s = pending();
+        s.removeAll(ids);
+        sp.edit().putStringSet("pending", s).apply();
+    }
 }

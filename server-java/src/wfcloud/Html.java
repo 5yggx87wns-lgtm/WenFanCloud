@@ -29,7 +29,8 @@ a:hover{text-decoration:underline}
 code{background:#0b0f14;border:1px solid #232d3a;border-radius:6px;padding:1px 6px;font-size:12.5px;color:#9fe0b0}
 pre{background:#0b0f14;border:1px solid #232d3a;border-radius:10px;padding:12px 14px;overflow:auto;font-size:12.5px;color:#9fe0b0;margin:8px 0}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fbf6f;margin-right:6px}
-</style></head><body><div class="wrap">
+{{NAVCSS}}
+</style></head><body>{{NAV}}<div class="wrap">
 <h1><span class="dot"></span>{{NAME}}</h1>
 <div class="sub">家庭云 · 局域网自动同步 v{{VER}} · 服务运行中</div>
 <div class="grid">
