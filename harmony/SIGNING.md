@@ -1,5 +1,11 @@
 # 鸿蒙 NEXT（纯血鸿蒙）打包签名说明
 
+> 现状：本工程已在本机（DevEco Studio 26.0.1 / API 26）**编译通过**，产物
+> `release\WenFanCloud-harmony-unsigned.hap`（约 335KB，未签名）。签名后即可安装。
+>
+> **HarmonyOS 4.2 及以下（含 EMUI、老鸿蒙）不能装 `.hap`**——它们是 AOSP 兼容层，只认 APK，
+> 用 `release\WenFanCloud-android.apk`。`.hap` 只在 HarmonyOS NEXT（5.0/6.0）上运行。
+
 包名已固定为 **`win.mcwfcc.wenfancloud`**（改包名会导致已签名的证书/Profile 失效，别乱改）。
 
 ## 为什么不能直接给你 .hap

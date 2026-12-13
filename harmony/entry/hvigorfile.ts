@@ -1,3 +1,6 @@
+import { hapTasks } from '@ohos/hvigor-ohos-plugin';
+
 export default {
-  system: 'harmonyos'
+  system: hapTasks,
+  plugins: []
 }

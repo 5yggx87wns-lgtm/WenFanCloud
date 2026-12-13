@@ -1,5 +1,6 @@
 import abilityAccessCtrl, { Permissions } from '@ohos.abilityAccessCtrl';
 import photoAccessHelper from '@ohos.file.photoAccessHelper';
+import dataSharePredicates from '@ohos.data.dataSharePredicates';
 import preferences from '@ohos.data.preferences';
 import common from '@ohos.app.ability.common';
 import promptAction from '@ohos.promptAction';
@@ -101,18 +102,21 @@ struct Index {
       }
     }
     const helper = photoAccessHelper.getPhotoAccessHelper(getContext(this) as common.UIAbilityContext);
+    const dp = new dataSharePredicates.DataSharePredicates();
+    dp.limit(200, 0);
     const opts: photoAccessHelper.FetchOptions = {
       fetchColumns: ['uri', 'display_name', 'size', 'date_modified'],
-      predicates: { limit: 200, offset: 0 } as photoAccessHelper.DataSharePredicates
+      predicates: dp
     };
     try {
       const list = await helper.getAssets(opts);
       let n = 0;
-      const count = list.assetCount;
+      const count: number = list.getCount();
       for (let i = 0; i < count; i++) {
-        const a = list.getObjectAt(i);
+        const a: photoAccessHelper.PhotoAsset = i === 0 ? await list.getFirstObject() : await list.getNextObject();
         const name: string = a.displayName ? a.displayName : `photo_${i}.jpg`;
-        const code = await upload(url, this.device, 'photo', name, a.dateModified, a.uri);
+        const mod: number = Number(a.get('date_modified'));
+        const code: number = await upload(url, this.device, 'photo', name, mod, a.uri);
         if (code === 200 || code === 201) {
           n++;
           this.log(`↑ ${name}`);

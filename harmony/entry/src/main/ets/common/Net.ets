@@ -52,10 +52,10 @@ export async function upload(baseUrl: string, dev: string, cat: string, path: st
 }
 
 export async function discover(): Promise<string[]> {
-  const udp = socket.constructUDPSocketInstance();
-  return new Promise<string[]>((resolve) => {
-    let done = false;
-    const finish = (v: string[]) => {
+  const udp: socket.UDPSocket = socket.constructUDPSocketInstance();
+  return new Promise<string[]>((resolve: (v: string[]) => void) => {
+    let done: boolean = false;
+    const finish = (v: string[]): void => {
       if (done) return;
       done = true;
       try { udp.close(); } catch (e) {}
@@ -63,16 +63,19 @@ export async function discover(): Promise<string[]> {
     };
     udp.on('message', (value: socket.SocketMessageInfo) => {
       try {
-        const text = new util.TextDecoder('utf-8').decodeWithStream(new Uint8Array(value.message));
-        const mi = text.match(/"ip"\s*:\s*"?([^",}]+)/);
-        const mp = text.match(/"port"\s*:\s*(\d+)/);
-        if (mi && mp) finish([mi[1].trim(), mp[1]]);
+        const text: string = new util.TextDecoder('utf-8').decodeWithStream(new Uint8Array(value.message));
+        const mi: RegExpMatchArray | null = text.match(/"ip"\s*:\s*"?([^",}]+)/);
+        const mp: RegExpMatchArray | null = text.match(/"port"\s*:\s*(\d+)/);
+        if (mi !== null && mp !== null) finish([mi[1].trim(), mp[1]]);
       } catch (e) {}
     });
-    udp.bind({ address: '0.0.0.0', port: 0, family: 1 })
-      .then(() => udp.setExtraOptions({ broadcast: true }))
-      .then(() => udp.send({ data: MAGIC, address: '255.255.255.255', port: UDP_PORT }))
-      .catch(() => finish([]));
-    setTimeout(() => finish([]), 3000);
+    const local: socket.NetAddress = { address: '0.0.0.0', port: 47824, family: 1 };
+    const target: socket.NetAddress = { address: '255.255.255.255', port: UDP_PORT, family: 1 };
+    udp.bind(local).then((): void => {
+      udp.setExtraOptions({ broadcast: true }).then((): void => {
+        udp.send({ data: MAGIC, address: target }).catch((): void => finish([]));
+      }).catch((): void => finish([]));
+    }).catch((): void => finish([]));
+    setTimeout((): void => finish([]), 3000);
   });
 }
