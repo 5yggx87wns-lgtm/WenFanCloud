@@ -284,6 +284,53 @@ public class MainActivity extends Activity {
         card2.addView(btns2);
         root.addView(card2);
 
+        LinearLayout cardO = card();
+        TextView hO = new TextView(this);
+        hO.setText("后台保活 · " + Oem.name());
+        hO.setTextColor(Color.parseColor("#E6EDF3"));
+        hO.setTextSize(14);
+        hO.setTypeface(null, 1);
+        cardO.addView(hO);
+        TextView dO = new TextView(this);
+        dO.setText(Oem.ignoringBattery(this) ? "电池优化已放行，再把自启动打开就稳了。" : "国产系统默认会杀后台，按下面三步设置一次就长期有效。");
+        dO.setTextColor(Color.parseColor(Oem.ignoringBattery(this) ? "#3DDC84" : "#FFB74D"));
+        dO.setTextSize(12);
+        dO.setPadding(0, dp(5), 0, dp(6));
+        cardO.addView(dO);
+        TextView sO = new TextView(this);
+        sO.setText(Oem.steps());
+        sO.setTextColor(Color.parseColor("#A9B6C7"));
+        sO.setTextSize(12);
+        sO.setLineSpacing(dp(3), 1f);
+        cardO.addView(sO);
+        LinearLayout rowO = new LinearLayout(this);
+        rowO.setOrientation(LinearLayout.HORIZONTAL);
+        rowO.setPadding(0, dp(12), 0, 0);
+        Button bAuto = btn("开自启动");
+        bAuto.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { Oem.openAutoStart(MainActivity.this); }
+        });
+        Button bBat = btn("免电池优化");
+        bBat.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { Oem.askBattery(MainActivity.this); }
+        });
+        Button bDetail = btn("应用设置");
+        bDetail.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { Oem.openAppDetail(MainActivity.this); }
+        });
+        Button[] bs = new Button[]{bAuto, bBat, bDetail};
+        for (int i = 0; i < bs.length; i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            if (i > 0) p.leftMargin = dp(8);
+            bs[i].setLayoutParams(p);
+            rowO.addView(bs[i]);
+        }
+        cardO.addView(rowO);
+        root.addView(cardO);
+
         LinearLayout card3 = card();
         TextView h3 = new TextView(this);
         h3.setText("云归档（类似 iCloud 优化存储）");
