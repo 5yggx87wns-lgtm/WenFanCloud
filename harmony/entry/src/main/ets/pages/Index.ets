@@ -12,7 +12,7 @@ const PERMS: Permissions[] = ['ohos.permission.READ_IMAGEVIDEO'];
 @Component
 struct Index {
   @State ip: string = '';
-  @State port: number = 8787;
+  @State port: number = 47880;
   @State device: string = 'harmony-phone';
   @State logs: string[] = [];
   @State running: boolean = false;
@@ -23,7 +23,7 @@ struct Index {
   aboutToAppear(): void {
     this.store = preferences.getPreferencesSync(getContext(this) as common.UIAbilityContext, { name: 'wfcloud' });
     this.ip = this.store.getSync('ip', '') as string;
-    this.port = this.store.getSync('port', 8787) as number;
+    this.port = this.store.getSync('port', 47880) as number;
     this.device = this.store.getSync('dev', 'harmony-phone') as string;
     this.uploaded = this.store.getSync('count', 0) as number;
     this.log('文凡云鸿蒙端已就绪');
@@ -181,7 +181,7 @@ struct Index {
 
       Column() {
         this.field('服务器 IP', this.ip, (v: string) => { this.ip = v.trim(); })
-        this.field('端口', this.port.toString(), (v: string) => { this.port = Number(v) || 8787; }, true)
+        this.field('端口', this.port.toString(), (v: string) => { this.port = Number(v) || 47880; }, true)
         this.field('设备名', this.device, (v: string) => { this.device = v; })
         Row({ space: 10 }) {
           Button('自动发现').layoutWeight(1).backgroundColor('#2F7BFF').onClick(() => this.doDiscover())

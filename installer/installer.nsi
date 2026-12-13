@@ -4,11 +4,11 @@
 
 !define APPNAME "文凡云 WenFanCloud"
 !define APPEXE "WenFanCloud.exe"
-!define APPVERSION "1.1.0"
+!define APPVERSION "1.2.0"
 !define PUBLISHER "MCWenFan"
 
 Name "${APPNAME}"
-OutFile "${__FILEDIR__}\..\release\WenFanCloud-Setup-1.1.0.exe"
+OutFile "${__FILEDIR__}\..\release\WenFanCloud-Setup-1.2.0.exe"
 InstallDir "$PROGRAMFILES64\WenFanCloud"
 InstallDirRegKey HKLM "Software\WenFanCloud" "InstallDir"
 RequestExecutionLevel admin
@@ -53,10 +53,10 @@ Section "Install"
 
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "WenFanCloud" '"$INSTDIR\${APPEXE}" --tray'
 
-  DetailPrint "配置防火墙规则（局域网访问 8787 / 47823）"
+  DetailPrint "配置防火墙规则（局域网访问 47880-47899 / 8787 / 47823）"
   nsExec::Exec 'netsh advfirewall firewall delete rule name="WenFanCloud"'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="WenFanCloud-UDP"'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="WenFanCloud" dir=in action=allow protocol=TCP localport=8787'
+  nsExec::Exec 'netsh advfirewall firewall add rule name="WenFanCloud" dir=in action=allow protocol=TCP localport=47880-47899,8787'
   nsExec::Exec 'netsh advfirewall firewall add rule name="WenFanCloud-UDP" dir=in action=allow protocol=UDP localport=47823'
 SectionEnd
 

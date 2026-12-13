@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class ApiHandler implements HttpHandler {
-    static final String VER = "1.0.0";
+    static final String VER = "1.2.0";
 
     @Override
     public void handle(HttpExchange ex) throws IOException {
@@ -21,6 +21,7 @@ public class ApiHandler implements HttpHandler {
         try {
             if (path.equals("/dav") || path.startsWith("/dav/")) return;
             if (path.equals("/") || path.equals("/index.html")) { dashboard(ex); return; }
+            if (path.equals("/cloud")) { send(ex, 200, "text/html; charset=utf-8", CloudPage.HTML.getBytes(StandardCharsets.UTF_8)); return; }
             if (path.equals("/photos")) { photosPage(ex); return; }
             if (path.equals("/drive")) { drivePage(ex); return; }
             if (path.equals("/thumb")) { thumb(ex); return; }

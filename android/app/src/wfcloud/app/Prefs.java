@@ -12,7 +12,7 @@ public class Prefs {
 
     public String ip() { return sp.getString("ip", ""); }
     public void ip(String v) { sp.edit().putString("ip", v).apply(); }
-    public int port() { return sp.getInt("port", 8787); }
+    public int port() { return sp.getInt("port", 47880); }
     public void port(int v) { sp.edit().putInt("port", v).apply(); }
     public String dev() {
         String d = sp.getString("dev", "");

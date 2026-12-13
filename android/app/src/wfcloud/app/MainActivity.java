@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         portBox.setOrientation(LinearLayout.VERTICAL);
         portBox.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         portBox.addView(label("端口"));
-        etPort = input(String.valueOf(pf.port()), "8787", InputType.TYPE_CLASS_NUMBER);
+        etPort = input(String.valueOf(pf.port()), "47880", InputType.TYPE_CLASS_NUMBER);
         portBox.addView(etPort);
         LinearLayout devBox = new LinearLayout(this);
         devBox.setOrientation(LinearLayout.VERTICAL);

@@ -7,7 +7,8 @@ import java.util.Properties;
 
 public class Config {
     public String name = "文凡云";
-    public int port = 8787;
+    public int port = 47880;
+    public boolean portAuto = true;
     public String user = "admin";
     public String pass = "wfcloud";
     public String root;
@@ -24,6 +25,7 @@ public class Config {
         }
         c.name = pr.getProperty("server.name", c.name);
         c.port = Integer.parseInt(pr.getProperty("server.port", "" + c.port).trim());
+        c.portAuto = Boolean.parseBoolean(pr.getProperty("server.port.auto", "true"));
         c.user = pr.getProperty("auth.user", c.user);
         c.pass = pr.getProperty("auth.pass", c.pass);
         c.drive = pr.getProperty("mount.drive", c.drive).trim().substring(0, 1).toUpperCase();
@@ -45,6 +47,7 @@ public class Config {
                 String txt = "# 文凡云 / WenFanCloud 配置\n"
                         + "server.name=" + c.name + "\n"
                         + "server.port=" + c.port + "\n"
+                        + "server.port.auto=" + c.portAuto + "\n"
                         + "auth.user=" + c.user + "\n"
                         + "auth.pass=" + c.pass + "\n"
                         + "storage.root=" + c.root + "\n"
@@ -54,6 +57,22 @@ public class Config {
             }
         } catch (IOException ignored) {}
         return c;
+    }
+
+    public static void save(Path p, Config c) {
+        String txt = "# 文凡云 / WenFanCloud 配置\n"
+                + "server.name=" + c.name + "\n"
+                + "server.port=" + c.port + "\n"
+                + "server.port.auto=" + c.portAuto + "\n"
+                + "auth.user=" + c.user + "\n"
+                + "auth.pass=" + c.pass + "\n"
+                + "storage.root=" + c.root + "\n"
+                + "mount.drive=" + c.drive + "\n"
+                + "mount.auto=" + c.autoMount + "\n";
+        try {
+            Files.createDirectories(p.getParent());
+            Files.write(p, txt.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) {}
     }
 
     public boolean check(String authHeader) {
