@@ -40,9 +40,15 @@
 | 文件 | 用途 |
 | --- | --- |
 | `WenFanCloud-Setup-1.0.0.exe` | Windows 安装包（需管理员确认，含防火墙放行、桌面快捷方式、卸载程序） |
-| `WenFanCloud-Portable-1.0.0.zip` | 便携版，解压双击 `WenFanCloud.exe` 即用 |
 | `WenFanCloud-android.apk` | 安卓 / 鸿蒙 4.x 手机客户端 |
+| `WenFanCloud-Portable-1.0.0.zip` | 便携版，解压双击 `WenFanCloud.exe` 即用 |
 | `wenfancloud.jar` | 只有 JRE 时可直接 `java -jar wenfancloud.jar --console` |
+
+直接下载（GitHub）：
+
+- 安装包 → [release/WenFanCloud-Setup-1.0.0.exe](https://github.com/5yggx87wns-lgtm/WenFanCloud/raw/main/release/WenFanCloud-Setup-1.0.0.exe)
+- 手机端 → [release/WenFanCloud-android.apk](https://github.com/5yggx87wns-lgtm/WenFanCloud/raw/main/release/WenFanCloud-android.apk)
+- 便携版 → [release/WenFanCloud-Portable-1.0.0.zip](https://github.com/5yggx87wns-lgtm/WenFanCloud/raw/main/release/WenFanCloud-Portable-1.0.0.zip)
 
 ## 三步用起来
 
