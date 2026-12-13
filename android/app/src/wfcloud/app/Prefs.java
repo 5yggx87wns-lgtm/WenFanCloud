@@ -27,6 +27,8 @@ public class Prefs {
     public void auto(boolean v) { sp.edit().putBoolean("auto", v).apply(); }
     public boolean wifiOnly() { return sp.getBoolean("wifiOnly", true); }
     public void wifiOnly(boolean v) { sp.edit().putBoolean("wifiOnly", v).apply(); }
+    public boolean autoDiscover() { return sp.getBoolean("autoDiscover", true); }
+    public void autoDiscover(boolean v) { sp.edit().putBoolean("autoDiscover", v).apply(); }
     public long lastId(String kind) { return sp.getLong("lastId_" + kind, 0); }
     public void lastId(String kind, long v) { sp.edit().putLong("lastId_" + kind, v).apply(); }
     public long lastSync() { return sp.getLong("lastSync", 0); }

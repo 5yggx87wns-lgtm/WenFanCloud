@@ -26,6 +26,15 @@ struct Index {
     this.device = this.store.getSync('dev', 'harmony-phone') as string;
     this.uploaded = this.store.getSync('count', 0) as number;
     this.log('文凡云鸿蒙端已就绪');
+    this.autoConnect();
+  }
+
+  async autoConnect(): Promise<void> {
+    if (this.ip.length > 0 && await ping(this.ip, this.port)) {
+      this.log('已连接 ' + base(this.ip, this.port));
+      return;
+    }
+    await this.doDiscover();
   }
 
   aboutToDisappear(): void {
@@ -84,8 +93,12 @@ struct Index {
     }
     const url = base(this.ip, this.port);
     if (!await ping(this.ip, this.port)) {
-      this.log('服务器不可达，稍后重试');
-      return;
+      this.log('连不上，正在自动搜索服务器…');
+      await this.doDiscover();
+      if (!await ping(this.ip, this.port)) {
+        this.log('服务器不可达，稍后重试');
+        return;
+      }
     }
     const helper = photoAccessHelper.getPhotoAccessHelper(getContext(this) as common.UIAbilityContext);
     const opts: photoAccessHelper.FetchOptions = {

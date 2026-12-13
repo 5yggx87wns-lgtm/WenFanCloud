@@ -57,6 +57,42 @@ public class MainActivity extends Activity {
         askPermissions();
         if (pf.auto() && !pf.ip().isEmpty()) SyncService.start(this);
         ui.post(refresh);
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() { autoConnect(); }
+        }, 600);
+    }
+
+    private void autoConnect() {
+        if (!pf.autoDiscover()) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                if (!pf.ip().isEmpty() && Net.ping(pf.ip(), pf.port())) {
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() { Logs.add("已连接 " + pf.base()); }
+                    });
+                    return;
+                }
+                Logs.add("正在自动搜索服务器…");
+                final String[] r = Net.discover();
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (r == null) {
+                            Logs.add("没发现服务器，确认电脑端已启动且在同一 WiFi");
+                            return;
+                        }
+                        etIp.setText(r[0]);
+                        etPort.setText(r[1]);
+                        try { pf.port(Integer.parseInt(r[1])); } catch (Exception ignored) {}
+                        pf.ip(r[0]);
+                        Logs.add("自动连接 " + r[0] + ":" + r[1]);
+                    }
+                });
+            }
+        }).start();
     }
 
     @Override
@@ -201,6 +237,16 @@ public class MainActivity extends Activity {
             public void onCheckedChanged(CompoundButton v, boolean on) { pf.wifiOnly(on); }
         });
         card2.addView(cbWifi);
+        CheckBox cbAuto = new CheckBox(this);
+        cbAuto.setText("启动时自动连接服务器（不用手填 IP）");
+        cbAuto.setTextColor(Color.parseColor("#A9B6C7"));
+        cbAuto.setTextSize(13.5f);
+        cbAuto.setChecked(pf.autoDiscover());
+        cbAuto.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton v, boolean on) { pf.autoDiscover(on); }
+        });
+        card2.addView(cbAuto);
 
         LinearLayout btns2 = new LinearLayout(this);
         btns2.setOrientation(LinearLayout.HORIZONTAL);

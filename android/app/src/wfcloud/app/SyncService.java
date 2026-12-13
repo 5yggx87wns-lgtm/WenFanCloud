@@ -23,6 +23,7 @@ public class SyncService extends Service {
     private ContentObserver observer;
     private volatile boolean busy = false;
     private NotificationManager nm;
+    private ConnectivityManager.NetworkCallback netCb;
 
     private Runnable tick = new Runnable() {
         @Override
@@ -58,6 +59,21 @@ public class SyncService extends Service {
             Logs.add("注册相册监听失败 " + e.getMessage());
         }
         handler.post(tick);
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                netCb = new ConnectivityManager.NetworkCallback() {
+                    @Override
+                    public void onAvailable(android.net.Network network) {
+                        handler.removeCallbacks(tick);
+                        handler.postDelayed(tick, 4000);
+                    }
+                };
+                cm.registerDefaultNetworkCallback(netCb);
+            }
+        } catch (Exception e) {
+            Logs.add("网络变化监听未注册 " + e.getMessage());
+        }
         Logs.add("自动备份服务已启动");
     }
 
@@ -72,6 +88,10 @@ public class SyncService extends Service {
         RUNNING = false;
         handler.removeCallbacksAndMessages(null);
         if (observer != null) try { getContentResolver().unregisterContentObserver(observer); } catch (Exception ignored) {}
+        if (netCb != null) try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) cm.unregisterNetworkCallback(netCb);
+        } catch (Exception ignored) {}
         super.onDestroy();
         Logs.add("自动备份服务已停止");
     }
@@ -117,9 +137,25 @@ public class SyncService extends Service {
         }).start();
     }
 
+    private void autoConnect() {
+        if (!pf.ip().isEmpty() && Net.ping(pf.ip(), pf.port())) return;
+        Logs.add("正在自动搜索服务器…");
+        String[] r = Net.discover();
+        if (r != null) {
+            try {
+                pf.ip(r[0]);
+                pf.port(Integer.parseInt(r[1]));
+                Logs.add("自动连接 " + r[0] + ":" + r[1]);
+            } catch (Exception ignored) {}
+        } else if (!pf.ip().isEmpty()) {
+            Logs.add("自动搜索没发现，沿用上次地址 " + pf.ip());
+        }
+    }
+
     private void doWork(String why) {
+        if (pf.autoDiscover()) autoConnect();
         if (pf.ip().isEmpty()) {
-            Logs.add("未设置服务器地址，跳过" + why + "同步");
+            Logs.add("未找到服务器，请确认电脑端已启动且在同一 WiFi");
             return;
         }
         if (pf.wifiOnly() && !onWifi()) {
