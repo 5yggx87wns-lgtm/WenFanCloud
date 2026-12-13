@@ -22,6 +22,7 @@ public class ApiHandler implements HttpHandler {
             if (path.equals("/dav") || path.startsWith("/dav/")) return;
             if (path.equals("/") || path.equals("/index.html")) { dashboard(ex); return; }
             if (path.equals("/cloud")) { send(ex, 200, "text/html; charset=utf-8", CloudPage.HTML.getBytes(StandardCharsets.UTF_8)); return; }
+            if (path.equals("/install")) { send(ex, 200, "text/html; charset=utf-8", InstallPage.HTML.getBytes(StandardCharsets.UTF_8)); return; }
             if (path.equals("/photos")) { photosPage(ex); return; }
             if (path.equals("/drive")) { drivePage(ex); return; }
             if (path.equals("/thumb")) { thumb(ex); return; }

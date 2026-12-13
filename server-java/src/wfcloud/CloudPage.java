@@ -36,8 +36,20 @@ code{background:#0d1626;border:1px solid var(--line);border-radius:6px;padding:1
     <a href="https://github.com/5yggx87wns-lgtm/WenFanCloud/releases/latest/download/WenFanCloud-Setup-1.2.0.exe"><b>Windows 服务端</b><span class="k">Setup.exe · 装完开机自启</span></a>
     <a href="https://github.com/5yggx87wns-lgtm/WenFanCloud/releases/latest/download/WenFanCloud-android.apk"><b>安卓客户端</b><span class="k">APK · 鸿蒙 4.2 也用这个</span></a>
     <a href="https://github.com/5yggx87wns-lgtm/WenFanCloud/releases/latest/download/WenFanCloud-harmony-signed.hap"><b>鸿蒙 NEXT 客户端</b><span class="k">HAP · 5.0/6.0 及以上</span></a>
+    <a href="/install"><b>装不上 / 要输密码？</b><span class="k">安卓安装助手 · 纯净模式与安装验证关闭指引</span></a>
     <a href="https://github.com/5yggx87wns-lgtm/WenFanCloud/releases/latest"><b>全部版本</b><span class="k">Portable / jar / 历史版本</span></a>
   </div>
+</div>
+
+<div class="card">
+  <div class="st" style="margin-bottom:6px">安装时免输密码（一次性设置）</div>
+  <ul>
+    <li>华为 / 荣耀：设置 → 系统和更新 → 纯净模式 → 退出纯净模式；再在「应用启动管理」允许安装未知应用。</li>
+    <li>小米 / Redmi：设置 → 隐私保护 → 特殊权限 → 安装未知应用 → 选浏览器/文件管理 → 允许。MIUI 首次会提示 10 秒，点「仍然安装」。</li>
+    <li>OPPO / 一加 / realme：设置 → 安全 → 安装外部来源应用 → 允许；关掉「安装前安全扫描」。</li>
+    <li>vivo / iQOO：设置 → 更多设置 → 权限管理 → 安装未知应用 → 允许；关掉「安装验证」。</li>
+    <li>做完一次后，以后升级安装不会再问密码；系统安全检测本身无法被 App 绕过，只能这样放行一次。</li>
+  </ul>
 </div>
 
 <div class="card">

@@ -41,6 +41,6 @@ $ks = "$PSScriptRoot\wenfan.jks"
 if (-not (Test-Path $ks)) {
   & "$jp\bin\keytool.exe" -genkeypair -keystore $ks -alias wenfan -storepass wenfan123456 -keypass wenfan123456 -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=WenFan Cloud,OU=Home,O=MCWenFan,L=Binzhou,ST=Shandong,C=CN" | Out-Null
 }
-& $java -jar "$bt\lib\apksigner.jar" sign --ks $ks --ks-pass pass:wenfan123456 --key-pass pass:wenfan123456 --ks-key-alias wenfan --out "$PSScriptRoot\..\release\WenFanCloud-android.apk" "$out\aligned.apk"
+& $java -jar "$bt\lib\apksigner.jar" sign --ks $ks --ks-pass pass:wenfan123456 --key-pass pass:wenfan123456 --ks-key-alias wenfan --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --min-sdk-version 24 --out "$PSScriptRoot\..\release\WenFanCloud-android.apk" "$out\aligned.apk"
 & $java -jar "$bt\lib\apksigner.jar" verify --print-certs "$PSScriptRoot\..\release\WenFanCloud-android.apk"
 Get-Item "$PSScriptRoot\..\release\WenFanCloud-android.apk" | Select-Object Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 2) }}

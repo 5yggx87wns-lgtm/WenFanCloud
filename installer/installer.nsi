@@ -36,6 +36,15 @@ Section "Install"
   File /r "${__FILEDIR__}\..\build\appimage\WenFanCloud\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
+  SetOutPath "$INSTDIR"
+  File "${__FILEDIR__}\..\release\WenFanCloud-android.apk"
+  File "${__FILEDIR__}\安装安卓.bat"
+  SetOutPath "$INSTDIR\adb"
+  File "${__FILEDIR__}\..\build\android-adb\platform-tools\adb.exe"
+  File "${__FILEDIR__}\..\build\android-adb\platform-tools\AdbWinApi.dll"
+  File "${__FILEDIR__}\..\build\android-adb\platform-tools\AdbWinUsbApi.dll"
+  SetOutPath "$INSTDIR"
+  CreateShortCut "$SMPROGRAMS\文凡云\一键安装安卓版.lnk" "$INSTDIR\安装安卓.bat" "" "$INSTDIR\安装安卓.bat" 0
   CreateDirectory "$SMPROGRAMS\文凡云"
   CreateShortCut "$SMPROGRAMS\文凡云\文凡云.lnk" "$INSTDIR\${APPEXE}" "" "$INSTDIR\${APPEXE}" 0
   CreateShortCut "$SMPROGRAMS\文凡云\卸载文凡云.lnk" "$INSTDIR\Uninstall.exe"
@@ -66,6 +75,7 @@ Section "Uninstall"
   Delete "$DESKTOP\文凡云.lnk"
   Delete "$SMPROGRAMS\文凡云\文凡云.lnk"
   Delete "$SMPROGRAMS\文凡云\卸载文凡云.lnk"
+  Delete "$SMPROGRAMS\文凡云\一键安装安卓版.lnk"
   RMDir "$SMPROGRAMS\文凡云"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "WenFanCloud"
   nsExec::Exec 'netsh advfirewall firewall delete rule name="WenFanCloud"'
